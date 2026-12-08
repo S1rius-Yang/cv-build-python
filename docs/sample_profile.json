@@ -1,0 +1,46 @@
+{
+  "id": 1,
+  "full_name": "Alex Chen",
+  "email": "alex.chen@example.com",
+  "phone": "212-555-0147",
+  "education": [
+    {
+      "school": "New York University",
+      "degree": "BS",
+      "field_of_study": "Computer Science",
+      "start_date": "2023-09",
+      "end_date": ""
+    },
+    {
+      "school": "Example Community College",
+      "degree": "AA",
+      "field_of_study": "Mathematics",
+      "start_date": "2021-09",
+      "end_date": "2023-05"
+    }
+  ],
+  "experience": [
+    {
+      "organization": "NYU IT",
+      "title": "Student Developer",
+      "start_date": "2024-09",
+      "end_date": "",
+      "description": "Built internal tools in Python and Flask."
+    },
+    {
+      "organization": "Campus Robotics Club",
+      "title": "Software Lead",
+      "start_date": "2023-10",
+      "end_date": "2024-06",
+      "description": "Led a team of 5 to write the robot control code."
+    },
+    {
+      "organization": "Local Library",
+      "title": "Volunteer Tutor",
+      "start_date": "2022-01",
+      "end_date": "2022-12",
+      "description": "Tutored high school students in math."
+    }
+  ],
+  "skills": ["Python", "Flask", "SQLite", "Git"]
+}
