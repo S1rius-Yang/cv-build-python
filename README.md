@@ -33,9 +33,27 @@ Then open http://127.0.0.1:5000 in your browser.
 
 ## Features
 
-- Multi-step form: Personal, Education, Experience, Skills, Cover Letter, Review
-- Preview on the review step, PDF preview in a new tab, and download
+- Profiles: the home page lists saved profiles. Create, open, edit and
+  delete a profile, with any number of education and experience entries.
+- CV: preview the PDF in the browser or download the Word file for a saved
+  profile.
+- The old multi-step form (CV and cover letter in one go) is at `/legacy`.
 - Generated `.docx` and `.pdf` files go to `generated/`, which git ignores
+
+## Mock API
+
+Until the real backend is merged, `/api` is served by `mock_api.py`. It
+follows `docs/api-contract.md`, starts with the profile in
+`docs/sample_profile.json` and keeps profiles in memory, so they are gone
+when the server restarts. To switch, register the real blueprint in `app.py`
+in place of `mock_api.bp`. The pages only talk to `/api`
+(`static/api.js`), so nothing else changes.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -t .
+```
 
 ## Shared contracts
 
