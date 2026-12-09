@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ title or "CV & Cover Letter Generator" }}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='light_style.css') }}">
+  {% block head %}{% endblock %}
 </head>
 <body>
   <header class="site-header">
     <div class="container">
-      <h1>CV & Cover Letter Generator</h1>
+      <h1><a class="site-title" href="{{ url_for('profile_pages.profile_list') }}">CV & Cover Letter Generator</a></h1>
     </div>
   </header>
   <main class="container">
