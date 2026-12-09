@@ -7,6 +7,9 @@ from docx import Document
 from docx.text.paragraph import Paragraph
 from copy import deepcopy
 
+from api import api
+from sqlite_repository import SQLiteProfileRepository
+
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
 STATIC_DIR = os.path.join(BASE_DIR, "static")
@@ -24,6 +27,8 @@ app = Flask(
     instance_relative_config=True,
 )
 app.secret_key = "dev-secret-key"
+app.config["PROFILE_REPO"] = SQLiteProfileRepository(os.path.join(INSTANCE_DIR, "profiles.db"))
+app.register_blueprint(api)
 
 
 # ----------------- helpers -----------------
