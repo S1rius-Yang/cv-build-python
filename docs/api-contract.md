@@ -16,6 +16,7 @@ All bodies are JSON (`Content-Type: application/json`).
 | `DELETE /api/profiles/<id>` | `204` | Empty |
 | `POST /api/profiles/<id>/cv` | `200` | Generated file links, see below |
 | `POST /api/profiles/<id>/cover-letter` | `200` | Generated file links, see below |
+| `GET /api/profiles/<id>/recommendations` | `200` | Match status and up to five job recommendations. |
 
 The files are served by the routes the Flask app already has:
 `/download/<file>` for the Word file and `/pdfshow/<file>` for the PDF preview.
@@ -51,6 +52,31 @@ Both generate routes return:
 
 `pdf` is `null` when the PDF conversion did not work (no Word or LibreOffice
 on the machine). The `.docx` is still there.
+
+## Job recommendations
+
+The profile ID is the same one used by the profile and document routes.
+The response has a `status` and a `recommendations` array. The status
+is `matched`, `no_profile_skills`, or `no_matching_jobs`.
+
+```json
+{
+  "status": "matched",
+  "recommendations": [
+    {
+      "job_id": 1,
+      "title": "C++ Software Engineering Intern",
+      "description": "Sample job: Fix small desktop application bugs and extend existing unit tests.",
+      "score": 0.6666666666666666,
+      "matched_skills": ["C++", "Git"],
+      "missing_skills": ["Linux"]
+    }
+  ]
+}
+```
+
+Both empty states return `200` and an empty array. A missing profile
+returns `404`. The score is a fraction from 0 to 1.
 
 ## Errors
 
