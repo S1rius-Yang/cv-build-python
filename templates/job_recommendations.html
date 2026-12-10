@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Job recommendations</h2>
+{% if profiles %}
+<form method="get" action="{{ url_for('jobs.show_recommendations') }}">
+  <label for="job-profile">Saved profile</label>
+  <select id="job-profile" name="profile_id" required>
+    <option value="">Choose a saved profile</option>
+    {% for item in profiles %}
+    <option value="{{ item.id }}"{% if p and p.id==item.id %} selected{% endif %}>
+      {{ item.full_name or item.email }}
+    </option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn">Show recommendations</button>
+</form>
+{% else %}
+<p><a href="{{ url_for('profile_pages.profile_list') }}">Create a profile</a> to get recommendations.</p>
+{% endif %}
+
+{% if msg %}
+<p role="alert">{{ msg }}</p>
+{% endif %}
+
+{% if r %}
+  <h3>Results for {{ p.full_name or p.email }}</h3>
+  {% if r.status=="no_profile_skills" %}
+  <p>Add at least one skill to this profile to get recommendations.</p>
+  {% elif r.status=="no_matching_jobs" %}
+  <p>None of the sample jobs match this profile's skills.</p>
+  {% else %}
+  <ol>
+    {% for j in r.recommendations %}
+    <li>
+      <article>
+        <h4>{{ j.title }} — {{ "%.0f"|format(j.score*100) }}%</h4>
+        <p>{{ j.description }}</p>
+        <p><strong>Matched skills</strong> {{ j.matched_skills|join(", ") }}</p>
+        <p><strong>Missing skills</strong> {{ j.missing_skills|join(", ") or "None" }}</p>
+      </article>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+{% endif %}
+{% endblock %}
