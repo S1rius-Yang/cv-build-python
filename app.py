@@ -8,6 +8,8 @@ from docx.text.paragraph import Paragraph
 from copy import deepcopy
 
 from api import api
+from job_matching.matcher import load_sample_jobs
+from job_matching.routes import jobs
 from sqlite_repository import SQLiteProfileRepository
 import profile_pages
 from documents.docx_utils import (
@@ -35,8 +37,11 @@ app.config["GENERATED_DIR"] = GENERATED_DIR
 
 # Profile screens (list, form, CV preview). They only talk to /api.
 app.register_blueprint(profile_pages.bp)
-app.config["PROFILE_REPO"] = SQLiteProfileRepository(os.path.join(INSTANCE_DIR, "profiles.db"))
+db_path=os.path.join(INSTANCE_DIR,"profiles.db")
+app.config["PROFILE_REPO"]=SQLiteProfileRepository(db_path)
+app.config["SAMPLE_JOBS"]=load_sample_jobs(db_path)
 app.register_blueprint(api)
+app.register_blueprint(jobs)
 
 
 # ----------------- helpers -----------------

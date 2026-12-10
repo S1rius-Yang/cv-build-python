@@ -2,9 +2,9 @@
 
 The use-case diagram covers the proposed application. The descriptions and
 sequence diagrams cover Sirius's storage and matching work and show how they
-fit into the planned browser flow. The profile repository and job matcher
-are implemented in Python. The form, HTTP handlers, and request validation shown
-in the sequences belong to the planned integration.
+fit into the planned browser flow. The profile repository and job matcher are implemented in Python. The
+recommendations sequence follows the Flask results page and Abel's SQLite
+repository adapter. The save sequence follows the team's profile API.
 
 ![CV Builder use-case diagram](use-case-diagram.svg)
 
@@ -82,15 +82,16 @@ sequenceDiagram
 | Preconditions | The sample catalog has been loaded and the student has selected a saved profile. |
 | Success postconditions | The student sees up to five matching jobs and each job's score, matched skills, and missing skills. The profile stays as saved. |
 
-1. The student opens job recommendations for the selected profile.
-2. The backend calls `ProfileRepository::find(id)` to load the saved profile.
-3. The backend passes the profile's skills and the sample jobs to `JobMatcher`.
-4. The matcher compares normalized skill tags and scores each job by the fraction of its required skills that match. It ranks positive scores and keeps at most five. Ties use ascending job ID.
-5. The backend returns the result. The interface shows the job titles, scores, and matched and missing skills.
+1. The student opens **Job recommendations** from the site header.
+2. The student selects a saved profile and submits the form.
+3. The Flask route loads the profile with `SQLiteProfileRepository.get(id)`.
+4. The route passes the profile's skills and sample jobs to `JobMatcher.match`.
+5. The matcher ranks positive scores and keeps up to five. Ties use ascending job ID.
+6. The route renders the job titles, scores, and matched and missing skills.
 
 **Alternative flows**
 
-- Profile missing. Ask the student to select an available profile.
+- Unknown profile. Explain that the profile is unavailable and allow another selection.
 - Profile has no skills. Prompt the student to add skills.
 - No jobs match. Explain that no sample jobs match the profile's current skills.
 
@@ -99,56 +100,81 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor Student
-    participant UI as Recommendations view
-    participant API as Matching backend
-    participant Repo as ProfileRepository
-    participant DB as SQLite
+    participant Page as Browser and results form
+    participant Jobs as jobs Flask blueprint
+    participant Repo as SQLiteProfileRepository
+    participant Storage as ProfileRepository
     participant Matcher as JobMatcher
 
-    Note over API,DB: The backend loads the sample catalog at startup
-    Student->>UI: Open recommendations
-    UI->>API: Request matches for selected profile ID
-    API->>Repo: find(id)
-    Repo->>DB: Read profile and its saved entries
-    DB-->>Repo: Profile rows or no rows
-    Repo-->>API: Return profile or empty result
+    Student->>Page: Open Job recommendations
+    Page->>Jobs: GET /recommendations
+    Jobs->>Repo: list_all()
+    Repo-->>Jobs: Return saved profiles
+    Jobs-->>Page: Render profile selector
+    Student->>Page: Select a profile and submit
+    Page->>Jobs: GET /recommendations?profile_id=id
+    Jobs->>Repo: get(id)
+    Repo->>Storage: find(id)
+    Storage-->>Repo: Return profile dictionary or None
+    Repo-->>Jobs: Return CVProfile or None
     alt Profile missing
-        API-->>UI: Return profile unavailable
-        UI-->>Student: Ask for an available profile
+        Jobs-->>Page: Render profile unavailable with HTTP 404
     else Profile exists
-        API->>Matcher: match(profile["skills"], jobs)
-        Matcher->>Matcher: Normalize skills and rank positive scores
-        Matcher-->>API: Return MatchResult
-        API-->>UI: Return status and recommendations
-        alt Matching jobs
-            UI-->>Student: Show scores and skill breakdown
-        else No profile skills
-            UI-->>Student: Ask the student to add skills
-        else No matching jobs
-            UI-->>Student: Show no-match message
-        end
+        Jobs->>Matcher: match(profile.skills, jobs)
+        Matcher-->>Jobs: Return MatchResult
+        Jobs-->>Page: Render scores and skills or empty-state message
     end
 ```
 
+The JSON endpoint looks up the same profile and calls the same matcher.
+It returns the result as JSON.
+
 ## Class diagram
 
-The diagram shows the Python classes in the profile storage and job matching
-modules. Saved profiles are dictionaries with contact fields and lists for
-education, experience, and skills. The Flask routes pass the skills list to
-the matcher and use the existing profile JSON contract for validation.
+The diagram shows the storage and matching classes and the adapter used by
+the Flask routes. The storage class reads and writes dictionaries. The
+adapter converts them to CVProfile objects, and the matcher uses their skills.
 
 ```mermaid
 classDiagram
-    class ProfileRepository {
-        +database_path
-        +list() list
-        +find(profile_id) dict or None
-        +create(profile) dict
-        +update(profile_id, profile) dict or None
-        +remove(profile_id) bool
+    class ProfileStorage["profile_storage.repository.ProfileRepository"] {
+        +database_path: str
+        +list() list~dict~
+        +find(profile_id: int) Optional~dict~
+        +create(profile: dict) dict
+        +update(profile_id: int, profile: dict) Optional~dict~
+        +remove(profile_id: int) bool
+    }
+    class RepositoryContract["repository.ProfileRepository"] {
+        <<abstract>>
+        +list_all() list~CVProfile~
+        +get(profile_id: int) Optional~CVProfile~
+        +add(profile: CVProfile) CVProfile
+        +update(profile: CVProfile) bool
+        +delete(profile_id: int) bool
+    }
+    class SQLiteProfileRepository {
+        +storage: ProfileStorage
+        +list_all() list~CVProfile~
+        +get(profile_id: int) Optional~CVProfile~
+        +add(profile: CVProfile) CVProfile
+        +update(profile: CVProfile) bool
+        +delete(profile_id: int) bool
+    }
+    class CVProfile {
+        +id: Optional~int~
+        +full_name: str
+        +email: str
+        +phone: str
+        +education: list
+        +experience: list
+        +skills: list~str~
+        +to_dict() dict
+        +from_dict(data: dict) CVProfile
+        +from_form(form: MultiDict) CVProfile
     }
     class JobMatcher {
-        +match(profile_skills, jobs) MatchResult
+        +match(profile_skills: list~str~, jobs: list~JobPosting~) MatchResult
     }
     class JobPosting {
         +int id
@@ -168,6 +194,9 @@ classDiagram
         +list missing_skills
     }
 
+    RepositoryContract <|-- SQLiteProfileRepository
+    SQLiteProfileRepository "1" *-- "1" ProfileStorage : storage
+    SQLiteProfileRepository ..> CVProfile : converts
     JobMatcher ..> JobPosting : reads
     JobMatcher ..> MatchResult : returns
     MatchResult "1" *-- "0..5" Recommendation : recommendations

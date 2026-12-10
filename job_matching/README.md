@@ -20,35 +20,19 @@ With C++ and Git, the first result is C++ Software Engineering Intern at
 67%, with Linux missing. Fortran produces no matches. Leaving out skills
 produces the empty-skills message.
 
-## Connect to Flask
+## Use it in Flask
 
-Use the same database path for `ProfileRepository` and `load_sample_jobs`.
-Load the sample jobs once at startup. This initializes the catalog tables
-and seeds them if needed. Rerunning initialization keeps the original 25
-jobs and their tags.
+Open **Job recommendations** in the site header, select a saved profile,
+and show its recommendations. The JSON route is
+`GET /api/profiles/<id>/recommendations`. Both use the same
+`PROFILE_REPO` as the profile API. The app loads the sample jobs into
+`SAMPLE_JOBS` at startup from the profile database. Running the seed again
+keeps the original 25 jobs and their tags.
 
-```python
-from dataclasses import asdict
-from job_matching.matcher import JobMatcher,load_sample_jobs
-from profile_storage.repository import ProfileRepository
-
-db=ProfileRepository("profiles.sqlite3")
-jobs=load_sample_jobs("profiles.sqlite3")
-m=JobMatcher()
-
-# Use this function in the Flask recommendations handler.
-def recommend_for_profile(pid):
-    p=db.find(pid)
-    if p is None:
-        return {"error":"Profile not found"},404
-    return asdict(m.match(p["skills"],jobs))
-```
-
-A proposed route is `GET /api/profiles/<id>/recommendations`. The result
-contains `status` and a list of `recommendations`. Each recommendation
-includes the job title, description, a score from 0 to 1, and the matched
-and missing skill tags. The UI can show a percentage and a message for
-`no_profile_skills` or `no_matching_jobs`.
+The result includes `status` and a list of `recommendations`. Each
+recommendation includes the title, description, score, matched skills, and
+missing skills. The page shows a percentage and messages for empty skills
+and no matches.
 
 The matcher trims and ignores case in skill tags. Repeated tags count once.
 A job's score is its matched skills divided by its distinct required
