@@ -7,7 +7,8 @@ from docx import Document
 from docx.text.paragraph import Paragraph
 from copy import deepcopy
 
-import mock_api
+from api import api
+from sqlite_repository import SQLiteProfileRepository
 import profile_pages
 from documents.docx_utils import (
     replace_in_doc_preserve, replace_in_runs_preserve, sanitize_filename,
@@ -34,8 +35,8 @@ app.config["GENERATED_DIR"] = GENERATED_DIR
 
 # Profile screens (list, form, CV preview). They only talk to /api.
 app.register_blueprint(profile_pages.bp)
-# Mock profile API. Swap this line for the real blueprint when it is merged.
-app.register_blueprint(mock_api.bp, url_prefix="/api")
+app.config["PROFILE_REPO"] = SQLiteProfileRepository(os.path.join(INSTANCE_DIR, "profiles.db"))
+app.register_blueprint(api)
 
 
 # ----------------- helpers -----------------
