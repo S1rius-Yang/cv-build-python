@@ -1,7 +1,7 @@
 import os
-import re
 import subprocess
 from datetime import datetime
+from secrets import token_hex
 from flask import Flask, render_template, request, send_from_directory, flash, jsonify
 from docx import Document
 from docx.text.paragraph import Paragraph
@@ -32,10 +32,10 @@ app = Flask(
     instance_path=INSTANCE_DIR,
     instance_relative_config=True,
 )
-app.secret_key = "dev-secret-key"
+app.secret_key = os.environ.get("FLASK_SECRET_KEY") or token_hex(32)
 app.config["GENERATED_DIR"] = GENERATED_DIR
 
-# Profile screens (list, form, CV preview). They only talk to /api.
+# The profile pages and API use the same SQLite repository.
 app.register_blueprint(profile_pages.bp)
 db_path=os.path.join(INSTANCE_DIR,"profiles.db")
 app.config["PROFILE_REPO"]=SQLiteProfileRepository(db_path)
@@ -341,7 +341,7 @@ def index():
 def generate():
     # Header
     result=build_documents_from_form(request)
-    if result.get('pdf_ok'):
+    if not result['pdf_ok']:
         flash("PDF export failed (DOCX generated). Install Word (docx2pdf) or LibreOffice (soffice) for PDF.", "warning")
 
     return render_template(
@@ -377,4 +377,4 @@ def health():
     return {"status": "ok"}
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(port=5000)
