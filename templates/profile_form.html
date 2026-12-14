@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='profiles.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{{ url_for('profile_pages.profile_list') }}">← Profiles</a>
+    <h2 id="formTitle">{{ "Edit profile" if profile_id else "New profile" }}</h2>
+  </div>
+  {% if profile_id %}
+  <div class="row-actions">
+    <a class="btn" href="{{ url_for('profile_pages.cover_letter', profile_id=profile_id) }}">Cover letter</a>
+    <a class="btn" href="{{ url_for('jobs.show_recommendations', profile_id=profile_id) }}">Job matches</a>
+  </div>
+  {% endif %}
+</div>
+
+<div id="pageMessage" class="message" role="status" hidden></div>
+
+<form id="profileForm" class="profile-form" novalidate
+      data-profile-id="{{ profile_id if profile_id else '' }}">
+
+  <section class="card">
+    <h3>Contact information</h3>
+    <p class="section-hint">Shown at the top of the CV.</p>
+    <div class="grid">
+      <label class="full"><span class="label-text">Full name <span class="req">required</span></span>
+        <input data-field="full_name" autocomplete="name">
+      </label>
+      <label><span class="label-text">Email <span class="req">required</span></span>
+        <input type="email" data-field="email" autocomplete="email">
+      </label>
+      <label><span class="label-text">Phone</span>
+        <input data-field="phone" autocomplete="tel">
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>Education</h3>
+    <p class="section-hint">Entries appear on the CV in this order. Put the most recent first.</p>
+    <div id="educationList" class="entry-list" data-empty="No education added."></div>
+    <button type="button" class="btn ghost" data-add="education">+ Add education</button>
+  </section>
+
+  <section class="card">
+    <h3>Work &amp; leadership experience</h3>
+    <p class="section-hint">Jobs, internships, clubs and volunteer roles.</p>
+    <div id="experienceList" class="entry-list" data-empty="No experience added."></div>
+    <button type="button" class="btn ghost" data-add="experience">+ Add experience</button>
+  </section>
+
+  <section class="card">
+    <h3>Technical skills</h3>
+    <p class="section-hint">Type a skill and press Enter or comma.</p>
+    <div class="chips" id="skillsBox">
+      <input id="skillInput" data-field="skills" aria-label="Add a skill" placeholder="Python">
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <button type="submit" class="btn primary" id="saveBtn">Save profile</button>
+    {% if profile_id %}
+    <button type="button" class="btn" id="previewBtn">Save &amp; preview CV</button>
+    <button type="button" class="btn" id="downloadBtn">Save &amp; download Word</button>
+    {% endif %}
+    <span id="formStatus" class="form-status" aria-live="polite"></span>
+    {% if profile_id %}
+    <button type="button" class="btn danger" id="deleteBtn">Delete profile</button>
+    {% endif %}
+  </div>
+</form>
+
+<template id="educationTemplate">
+  <div class="entry">
+    <div class="entry-head">
+      <span class="entry-title"></span>
+      <button type="button" class="entry-btn move-up" title="Move up" aria-label="Move up">↑</button>
+      <button type="button" class="entry-btn move-down" title="Move down" aria-label="Move down">↓</button>
+      <button type="button" class="entry-btn remove" title="Remove" aria-label="Remove this education entry">✕</button>
+    </div>
+    <div class="grid">
+      <label class="full"><span class="label-text">School <span class="req">required</span></span><input data-key="school"></label>
+      <label><span class="label-text">Degree</span><input data-key="degree" placeholder="BS"></label>
+      <label><span class="label-text">Field of study</span><input data-key="field_of_study" placeholder="Computer Science"></label>
+      <label><span class="label-text">Start date</span><input data-key="start_date" data-month placeholder="YYYY-MM" inputmode="numeric"></label>
+      <label><span class="label-text">End date</span><input data-key="end_date" data-month placeholder="YYYY-MM" inputmode="numeric">
+        <span class="field-hint">Leave empty if you are still studying here.</span></label>
+    </div>
+  </div>
+</template>
+
+<template id="experienceTemplate">
+  <div class="entry">
+    <div class="entry-head">
+      <span class="entry-title"></span>
+      <button type="button" class="entry-btn move-up" title="Move up" aria-label="Move up">↑</button>
+      <button type="button" class="entry-btn move-down" title="Move down" aria-label="Move down">↓</button>
+      <button type="button" class="entry-btn remove" title="Remove" aria-label="Remove this experience entry">✕</button>
+    </div>
+    <div class="grid">
+      <label><span class="label-text">Organization <span class="req">required</span></span><input data-key="organization"></label>
+      <label><span class="label-text">Title <span class="req">required</span></span><input data-key="title"></label>
+      <label><span class="label-text">Start date</span><input data-key="start_date" data-month placeholder="YYYY-MM" inputmode="numeric"></label>
+      <label><span class="label-text">End date</span><input data-key="end_date" data-month placeholder="YYYY-MM" inputmode="numeric">
+        <span class="field-hint">Leave empty if you still work here.</span></label>
+      <label class="full"><span class="label-text">Description</span><textarea data-key="description" rows="3" placeholder="What you did and what came of it."></textarea></label>
+    </div>
+  </div>
+</template>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='api.js') }}"></script>
+<script src="{{ url_for('static', filename='ui.js') }}"></script>
+<script src="{{ url_for('static', filename='documents.js') }}"></script>
+<script src="{{ url_for('static', filename='profile_form.js') }}"></script>
+{% endblock %}

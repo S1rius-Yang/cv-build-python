@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='profiles.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{{ url_for('profile_pages.profile_list') }}">← Profiles</a>
+    <h2 id="previewTitle">CV preview</h2>
+  </div>
+  <div class="row-actions">
+    <a class="btn" href="{{ url_for('profile_pages.profile_edit', profile_id=profile_id) }}">Edit profile</a>
+    <a class="btn" href="{{ url_for('profile_pages.cover_letter', profile_id=profile_id) }}">Cover letter</a>
+  </div>
+</div>
+
+<div id="documentPreview" data-profile-id="{{ profile_id }}" data-generate-url="/profiles/{{ profile_id }}/cv"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='api.js') }}"></script>
+<script src="{{ url_for('static', filename='ui.js') }}"></script>
+<script src="{{ url_for('static', filename='documents.js') }}"></script>
+<script>
+  const box = document.getElementById("documentPreview");
+  Documents.showPreview(box, box.dataset.generateUrl);
+  ProfilesApi.get(box.dataset.profileId).then((profile) => {
+    document.getElementById("previewTitle").textContent = `CV preview: ${profile.full_name}`;
+  }).catch(() => {});  // showPreview reports a missing profile
+</script>
+{% endblock %}

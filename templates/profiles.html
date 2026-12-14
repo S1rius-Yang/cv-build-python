@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='profiles.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Profiles</h2>
+    <p class="page-sub" id="profileCount">Each profile holds the details for one CV.</p>
+  </div>
+  <a class="btn primary" href="{{ url_for('profile_pages.profile_new') }}">New profile</a>
+</div>
+
+<div id="pageMessage" class="message" role="status" hidden></div>
+<p id="loading" class="doc-loading">Loading profiles…</p>
+
+<div id="emptyState" class="empty-state" hidden>
+  <h3>No profiles yet</h3>
+  <p>Add your contact details, education, experience and skills once, then
+     generate a CV and a cover letter and see matching jobs.</p>
+  <a class="btn primary" href="{{ url_for('profile_pages.profile_new') }}">Create your first profile</a>
+</div>
+
+<table id="profileTable" class="profile-table" hidden>
+  <thead>
+    <tr><th>Name</th><th>Email</th><th>Documents and jobs</th><th><span class="sr-only">Manage</span></th></tr>
+  </thead>
+  <tbody id="profileRows"></tbody>
+</table>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='api.js') }}"></script>
+<script src="{{ url_for('static', filename='ui.js') }}"></script>
+<script src="{{ url_for('static', filename='documents.js') }}"></script>
+<script src="{{ url_for('static', filename='profile_list.js') }}"></script>
+{% endblock %}
