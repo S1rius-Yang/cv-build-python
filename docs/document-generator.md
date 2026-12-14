@@ -3,9 +3,11 @@
 Rishika owns the base class, Abel writes `CoverLetterGenerator` on top of it.
 The code is in the `documents/` package (`documents/base.py` for the base
 class, `documents/cv.py` for `CVGenerator`, `documents/docx_utils.py` for the
-Word helpers). Both generators work the same way as the old form did: open a `.docx` template from
+Word helpers, `documents/cover_letter.py` for `CoverLetterGenerator`). Both
+generators work the same way as the old form did: open a `.docx` template from
 `docx_templates/`, replace the `[Placeholder]` text, save it to `generated/`,
-then try to convert it to PDF (docx2pdf first, then LibreOffice).
+then try to convert it to PDF (LibreOffice first when it is installed, then
+Word through docx2pdf).
 
 ```python
 from abc import ABC, abstractmethod
@@ -39,7 +41,8 @@ class DocumentGenerator(ABC):
 - Subclasses don't override `generate`. It loads `template_path()`, replaces
   every key from `placeholders()` with `replace_in_doc_preserve` (the text can
   be split across several Word runs), saves
-  `{First}_{Last}_{file_suffix()}.docx` and the matching `.pdf`.
+  `{full_name}_{file_suffix()}.docx` (spaces become `_`) and the matching
+  `.pdf`.
 - `profile` is already checked by the validator. It can be the profile JSON
   as a dict or a `CVProfile` object with the same field names;
   `profile_to_dict(profile)` gives a dict either way.
@@ -48,14 +51,19 @@ class DocumentGenerator(ABC):
   `repeat_block(doc, marker, mappings)` from `docx_utils`.
 - A generate route returns `generator.generate(profile, GENERATED_DIR).links()`
   as its JSON body. That is the whole server side of download and preview.
+  Both routes are in `document_routes.py`; they load the saved profile and
+  run `ProfileValidator` on it first.
 - `CVGenerator` uses `docx_templates/CV_profile_template.docx` and suffix
   `CV`. This template only has the fields a profile has. It repeats the
   education block and the experience block once per entry, and drops a
   section whose list is empty. (`CV_template.docx` is the old form's
   template and has fields the profile does not store.)
 - `CoverLetterGenerator` uses `docx_templates/Cover_letter_template.docx`
-  and suffix `CoverLetter`. It gets the cover letter request body in its
-  constructor.
+  and suffix `CoverLetter`. It gets a `CoverLetterDetails` object in its
+  constructor. `CoverLetterDetails.from_dict(body)` checks the request
+  body's shape and `details.validate()` returns the field errors. A line of
+  the template that is only a placeholder with no value (the address, the
+  recruiter's title) is removed.
 
 ## Placeholder keys
 
@@ -68,15 +76,13 @@ Keys include the square brackets, the same as in the templates.
 | `[Phone Number]`, `[Your Phone Number]` | `phone` |
 | `[University Name]`, `[School Name]` | first education `school` |
 | `[Major]` | first education `field_of_study` |
-| `[Graduation Date]` | first education `end_date` |
 | `[Date]` | today, like `08 Dec 2026` |
 | `[Firm Name]`, `[Name of Bank]` | cover letter `company_name` |
 | `[Name of Recruiter]` | cover letter `recruiter_name` |
-| `[Recruiter’s Name]` | last word of `recruiter_name` |
-| `[Mr. / Ms.]` | cover letter `recruiter_salutation` |
+| `[Mr. / Ms.] [Recruiter’s Name]` | `recruiter_salutation` and the last word of `recruiter_name`, or `Hiring Manager` when there is no name |
 | `[Title]` | cover letter `recruiter_title` |
 | `[Recruiter’s Address]` | cover letter `recruiter_address` |
-| `[Position Name]` | cover letter `position_name` |
+| `[Position Name]`, `[Investment Banking Analyst / Associate]` | cover letter `position_name` |
 
 The other cover letter keys (`[High-Impact Project]`, `[Summarize Skills]`
 and so on) come from the `paragraphs` object in the request, the same
@@ -102,3 +108,6 @@ Documents.showPreview(box, "/profiles/3/cover-letter", body); // PDF + links in 
 
 `showPreview` shows the PDF in an iframe with download links for the Word
 file and the PDF. When `pdf` is `null` it shows a note and the Word link.
+A page that wants to show generate errors itself (the cover letter form puts
+them next to its fields) calls `Documents.generate(route, body)` and then
+`Documents.render(box, links)`.
