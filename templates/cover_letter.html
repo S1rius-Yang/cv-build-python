@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='profiles.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{{ url_for('profile_pages.profile_list') }}">← Profiles</a>
+    <h2 id="letterTitle">Cover letter</h2>
+    <p class="page-sub">Your name, contact details, school and major come from the saved profile.</p>
+  </div>
+  <div class="row-actions">
+    <a class="btn" href="{{ url_for('profile_pages.profile_edit', profile_id=profile_id) }}">Edit profile</a>
+    <a class="btn" href="{{ url_for('profile_pages.cv_preview', profile_id=profile_id) }}">CV preview</a>
+  </div>
+</div>
+
+<div id="pageMessage" class="message" role="status" hidden></div>
+
+<form id="coverLetterForm" class="profile-form" novalidate data-profile-id="{{ profile_id }}">
+
+  <section class="card">
+    <h3>Employer</h3>
+    <p class="section-hint">Who the letter is addressed to.</p>
+    <div class="grid">
+      <label><span class="label-text">Company name <span class="req">required</span></span>
+        <input data-field="company_name" autocomplete="organization">
+      </label>
+      <label><span class="label-text">Position you are applying for <span class="req">required</span></span>
+        <input data-field="position_name" placeholder="Software Engineering Intern">
+      </label>
+      <label><span class="label-text">Recruiter name</span>
+        <input data-field="recruiter_name" placeholder="Jordan Smith">
+        <span class="field-hint">Leave empty to open with “Dear Hiring Manager”.</span>
+      </label>
+      <label><span class="label-text">Recruiter title</span>
+        <input data-field="recruiter_title" placeholder="Hiring Manager">
+      </label>
+      <label><span class="label-text">Salutation</span>
+        <input data-field="recruiter_salutation" placeholder="Mr. / Ms. / Dr.">
+      </label>
+      <label><span class="label-text">Company address</span>
+        <input data-field="recruiter_address" placeholder="Street, City, State, Zip">
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>Introduction</h3>
+    <p class="section-hint">Each answer completes a sentence in the letter, so write it to fit the words around it.</p>
+    <div class="grid">
+      <label><span class="label-text">Your year</span>
+        <input data-paragraph="cl_year" placeholder="third-year">
+        <span class="field-hint">“I am currently a … student at [your school]”</span>
+      </label>
+      <label><span class="label-text">How you heard about the company</span>
+        <input data-paragraph="referral_source" placeholder="the NYU career fair">
+        <span class="field-hint">“I was recently introduced to your firm via …”</span>
+      </label>
+      <label class="full"><span class="label-text">What impressed you about it</span>
+        <input data-paragraph="firm_impression" placeholder="collaborative engineering culture">
+        <span class="field-hint">“… and was impressed with what I learned of your …”</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>Your experience</h3>
+    <div class="grid">
+      <label class="full"><span class="label-text">Past experience</span>
+        <textarea data-paragraph="past_experience" rows="2" placeholder="worked part-time as a student developer at NYU IT"></textarea>
+        <span class="field-hint">“I have previously …”</span>
+      </label>
+      <label class="full"><span class="label-text">What the work involved</span>
+        <textarea data-paragraph="experience_theme" rows="2" placeholder="building internal tools with a small team"></textarea>
+        <span class="field-hint">“Through this experience …,”</span>
+      </label>
+      <label><span class="label-text">Skills you gained</span>
+        <input data-paragraph="gained_skills" placeholder="teamwork and problem-solving">
+        <span class="field-hint">“I have gained … skills”</span>
+      </label>
+      <label><span class="label-text">Other skills you sharpened</span>
+        <input data-paragraph="other_skills" placeholder="Python and SQL">
+        <span class="field-hint">“and honed my …”</span>
+      </label>
+      <label><span class="label-text">A project you are proud of</span>
+        <input data-paragraph="project" placeholder="a CV builder web app">
+        <span class="field-hint">“I also had the opportunity to work on …,”</span>
+      </label>
+      <label><span class="label-text">What came of it</span>
+        <input data-paragraph="project_result" placeholder="is now used by our whole class">
+        <span class="field-hint">“which …”</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>Why you fit</h3>
+    <div class="grid">
+      <label><span class="label-text">Your background in a few words</span>
+        <input data-paragraph="background_summary" placeholder="software development">
+        <span class="field-hint">“Given my background in …”</span>
+      </label>
+      <label><span class="label-text">Your skills in a few words</span>
+        <input data-paragraph="skill_summary" placeholder="programming and communication">
+        <span class="field-hint">“and my … skills”</span>
+      </label>
+      <label class="full"><span class="label-text">What the company is known for</span>
+        <input data-paragraph="firm_track_record" placeholder="building tools that students rely on">
+        <span class="field-hint">“I am impressed by your track record of …”</span>
+      </label>
+      <label><span class="label-text">Signature</span>
+        <input data-paragraph="signature">
+        <span class="field-hint">Optional text under your name.</span>
+      </label>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <button type="submit" class="btn primary" id="previewBtn">Preview cover letter</button>
+    <button type="button" class="btn" id="downloadBtn">Download Word</button>
+    <span id="formStatus" class="form-status" aria-live="polite"></span>
+  </div>
+</form>
+
+<div id="documentPreview" class="letter-preview"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='api.js') }}"></script>
+<script src="{{ url_for('static', filename='ui.js') }}"></script>
+<script src="{{ url_for('static', filename='documents.js') }}"></script>
+<script src="{{ url_for('static', filename='cover_letter.js') }}"></script>
+{% endblock %}
