@@ -11,6 +11,7 @@ from api import api
 from job_matching.matcher import load_sample_jobs
 from job_matching.routes import jobs
 from sqlite_repository import SQLiteProfileRepository
+import document_routes
 import profile_pages
 from documents.docx_utils import (
     replace_in_doc_preserve, replace_in_runs_preserve, sanitize_filename,
@@ -41,6 +42,7 @@ db_path=os.path.join(INSTANCE_DIR,"profiles.db")
 app.config["PROFILE_REPO"]=SQLiteProfileRepository(db_path)
 app.config["SAMPLE_JOBS"]=load_sample_jobs(db_path)
 app.register_blueprint(api)
+app.register_blueprint(document_routes.bp)
 app.register_blueprint(jobs)
 
 
@@ -366,11 +368,11 @@ def preview():
 
 @app.route("/download/<path:filename>")
 def download(filename):
-    return send_from_directory(GENERATED_DIR, filename, as_attachment=True)
+    return send_from_directory(app.config["GENERATED_DIR"], filename, as_attachment=True)
 
 @app.route("/pdfshow/<path:filename>")
 def pdfshow(filename):
-    return send_from_directory(GENERATED_DIR, filename, as_attachment=False)
+    return send_from_directory(app.config["GENERATED_DIR"], filename, as_attachment=False)
 
 @app.route("/health")
 def health():

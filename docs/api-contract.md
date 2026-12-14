@@ -41,6 +41,14 @@ The keys in `paragraphs` are the same names the old form used.
 }
 ```
 
+`company_name` and `position_name` are required; a missing one returns `422`
+with that key in `fields`. Everything else can be left out. The keys
+`paragraphs` accepts are `cl_year`, `referral_source`, `firm_impression`,
+`past_experience`, `experience_theme`, `gained_skills`, `other_skills`,
+`project`, `project_result`, `background_summary`, `skill_summary`,
+`firm_track_record` and `signature`. A value that is not a string returns
+`400`.
+
 Both generate routes return:
 
 ```json
