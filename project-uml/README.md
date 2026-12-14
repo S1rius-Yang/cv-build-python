@@ -1,11 +1,8 @@
 # CV Builder UML
 
-The use-case diagram covers the whole application. The descriptions and
-sequence diagrams below cover saving a profile, job recommendations, and
-generating the CV and the cover letter. Every participant in a sequence
-diagram is a class or module in the code, and every message is a call the
-code makes. The class diagram lists every class with its attributes and
-methods as implemented.
+The use-case diagram and the sections below cover all seven student workflows.
+The sequence diagrams trace the browser, Flask routes, and storage calls used
+by each workflow. The class diagram shows the classes behind those flows.
 
 ![CV Builder use-case diagram](use-case-diagram.svg)
 
@@ -13,7 +10,9 @@ methods as implemented.
 
 | Item | Description |
 | --- | --- |
-| Primary actor | Student |
+| Overview | Save a new profile or update a saved profile for later use. |
+| Related use cases | UC5 (list saved profiles), UC6 (open an existing profile for editing) |
+| Actors | Student |
 | Goal | Save a new profile or update a saved profile for later use. |
 | Preconditions | The profile form is open. For an edit, the student has selected a saved profile. |
 | Success postconditions | SQLite contains the contact information, education, experience, and skills. Existing profiles retain their IDs. |
@@ -77,8 +76,7 @@ sequenceDiagram
             API-->>UI: Return saved profile with its ID
             UI-->>Student: Confirm save
         else Existing profile ID is missing
-            Storage->>DB: Roll back transaction
-            Storage-->>Repo: Return None
+            Storage-->>Repo: Return None without changing profile data
             Repo-->>API: Return False
             API-->>UI: Return 404 Profile not found
             UI-->>Student: Show missing-profile message
@@ -95,7 +93,9 @@ sequenceDiagram
 
 | Item | Description |
 | --- | --- |
-| Primary actor | Student |
+| Overview | See up to five sample jobs ranked by their match with a saved profile. |
+| Related use cases | UC1 (save the skills used for matching), UC5 (select a saved profile) |
+| Actors | Student |
 | Goal | See which sample jobs match the skills in a saved profile. |
 | Preconditions | The sample catalog has been loaded and the student has selected a saved profile. |
 | Success postconditions | The student sees up to five matching jobs and each job's score, matched skills, and missing skills. The profile stays as saved. |
@@ -127,7 +127,13 @@ sequenceDiagram
     Student->>Page: Open Job recommendations
     Page->>Jobs: GET /recommendations
     Jobs->>Repo: list_all()
-    Repo-->>Jobs: Return saved profiles
+    Repo->>Storage: list()
+    Storage-->>Repo: Return ordered profile rows
+    loop Each saved profile
+        Repo->>Storage: find(id)
+        Storage-->>Repo: Return profile dictionary
+    end
+    Repo-->>Jobs: Return saved CVProfile objects
     Jobs-->>Page: Render profile selector
     Student->>Page: Select a profile and submit
     Page->>Jobs: GET /recommendations?profile_id=id
@@ -151,7 +157,9 @@ It returns the result as JSON.
 
 | Item | Description |
 | --- | --- |
-| Primary actor | Student |
+| Overview | Fill a CV from a saved profile and preview or download the document. |
+| Related use cases | UC1 (save the profile data), UC5 (select a saved profile) |
+| Actors | Student |
 | Goal | Preview the CV as a PDF or download it as a Word file for a saved profile. |
 | Preconditions | The student has selected a saved profile. |
 | Success postconditions | A `.docx` (and a `.pdf` when a converter is installed) built from the saved profile is in `generated/`. The profile stays as saved. |
@@ -216,7 +224,9 @@ sequenceDiagram
 
 | Item | Description |
 | --- | --- |
-| Primary actor | Student |
+| Overview | Fill a cover letter from a saved profile and employer details. |
+| Related use cases | UC1 (save the profile data), UC5 (select a saved profile) |
+| Actors | Student |
 | Goal | Preview or download a cover letter that combines a saved profile with employer details and the student's own text. |
 | Preconditions | The student has selected a saved profile and opened its cover letter form. |
 | Success postconditions | A `.docx` (and a `.pdf` when a converter is installed) with the student's details, the employer details and the entered text is in `generated/`. The profile stays as saved. |
@@ -243,7 +253,7 @@ sequenceDiagram
     participant Routes as document_routes blueprint
     participant Repo as SQLiteProfileRepository
     participant Validator as ProfileValidator
-    participant Details as CoverLetterDetails
+    participant LetterData as CoverLetterDetails
     participant Gen as CoverLetterGenerator
     participant Files as GeneratedFiles
 
@@ -257,10 +267,10 @@ sequenceDiagram
     else Profile exists
         Routes->>Validator: validate(profile)
         Validator-->>Routes: Return field errors
-        Routes->>Details: from_dict(body)
-        Details-->>Routes: Return CoverLetterDetails
-        Routes->>Details: validate()
-        Details-->>Routes: Return field errors
+        Routes->>LetterData: from_dict(body)
+        LetterData-->>Routes: Return CoverLetterDetails
+        Routes->>LetterData: validate()
+        LetterData-->>Routes: Return field errors
         alt Any field errors
             Routes-->>Form: Return 422 with field errors
             Form-->>Student: Show errors next to the fields and keep form values
@@ -270,8 +280,8 @@ sequenceDiagram
             Gen->>Gen: template_path()
             Gen->>Gen: fill_repeating(doc, profile)
             Gen->>Gen: placeholders(profile)
-            Gen->>Details: greeting()
-            Details-->>Gen: Return the greeting
+            Gen->>LetterData: greeting()
+            LetterData-->>Gen: Return the greeting
             Gen->>Gen: file_suffix()
             Gen->>Files: Create with docx_name and pdf_name
             Gen-->>Routes: Return GeneratedFiles
@@ -280,6 +290,124 @@ sequenceDiagram
             Routes-->>Form: Return the links as JSON
             Form-->>Student: Show the PDF preview or download the Word file
         end
+    end
+```
+
+## UC5. List saved profiles
+
+| Item | Description |
+| --- | --- |
+| Overview | Show the saved profiles in ID order. |
+| Related use cases | UC6 (open a listed profile), UC7 (delete a listed profile) |
+| Actors | Student |
+
+The homepage loads the list from the profile API. An empty database produces
+an empty list. The page shows an error if the API request fails.
+
+### Sequence diagram
+
+```mermaid
+sequenceDiagram
+    actor Student
+    participant UI as Profile list (profile_list.js)
+    participant API as api blueprint
+    participant Repo as SQLiteProfileRepository
+    participant Storage as ProfileRepository
+    participant DB as SQLite
+
+    Student->>UI: Open the saved profiles page
+    UI->>API: GET /api/profiles
+    API->>Repo: list_all()
+    Repo->>Storage: list()
+    Storage->>DB: Select profiles ordered by ID
+    DB-->>Storage: Return profile rows
+    Storage-->>Repo: Return rows as dictionaries
+    loop Each saved profile
+        Repo->>Storage: find(id)
+        Storage->>DB: Read profile and related entries
+        DB-->>Storage: Return profile data
+        Storage-->>Repo: Return profile dictionary
+    end
+    Repo-->>API: Return CVProfile objects
+    API-->>UI: Return profile ID, name, and email for each row
+    UI-->>Student: Display profiles or an empty list
+```
+
+## UC6. Open a saved profile
+
+| Item | Description |
+| --- | --- |
+| Overview | Load a saved profile and its education, experience, and skills into the form. |
+| Related use cases | UC5 (choose a profile), UC1 (save edits) |
+| Actors | Student |
+
+The edit page loads the saved data by ID. If the profile was deleted, the
+API returns HTTP 404 and the form leaves its save and delete buttons disabled.
+
+### Sequence diagram
+
+```mermaid
+sequenceDiagram
+    actor Student
+    participant UI as Profile form (profile_form.js)
+    participant API as api blueprint
+    participant Repo as SQLiteProfileRepository
+    participant Storage as ProfileRepository
+    participant DB as SQLite
+
+    Student->>UI: Open a saved profile
+    UI->>API: GET /api/profiles/id
+    API->>Repo: get(id)
+    Repo->>Storage: find(id)
+    Storage->>DB: Read profile and related entries
+    DB-->>Storage: Return profile data or no matching row
+    Storage-->>Repo: Return profile dictionary or None
+    Repo-->>API: Return CVProfile or None
+    alt Profile exists
+        API-->>UI: Return the profile as JSON
+        UI-->>Student: Fill the profile form
+    else Profile is missing
+        API-->>UI: Return 404 Profile not found
+        UI-->>Student: Show the missing-profile message
+    end
+```
+
+## UC7. Delete a profile
+
+| Item | Description |
+| --- | --- |
+| Overview | Remove a saved profile and its education, experience, and skills after confirmation. |
+| Related use cases | UC5 (delete from the list), UC6 (delete from the form) |
+| Actors | Student |
+
+Canceling the confirmation leaves the profile intact. A successful deletion
+removes the profile row and its related rows. A missing ID returns HTTP 404.
+
+### Sequence diagram
+
+```mermaid
+sequenceDiagram
+    actor Student
+    participant UI as Profile list (profile_list.js)
+    participant API as api blueprint
+    participant Repo as SQLiteProfileRepository
+    participant Storage as ProfileRepository
+    participant DB as SQLite
+
+    Student->>UI: Confirm deletion
+    UI->>API: DELETE /api/profiles/id
+    API->>Repo: delete(id)
+    Repo->>Storage: remove(id)
+    Storage->>DB: Delete profile and cascade to related entries
+    DB-->>Storage: Return affected row count
+    Storage-->>Repo: Return whether a profile was removed
+    Repo-->>API: Return True or False
+    alt Profile removed
+        API-->>UI: Return 204 No Content
+        UI-->>Student: Remove the profile from the displayed list
+    else Profile was already missing
+        API-->>UI: Return 404 Profile not found
+        UI-->>Student: Remove the stale row from the displayed list
     end
 ```
 
@@ -299,8 +427,8 @@ classDiagram
         +update(profile_id: int, profile: dict) Optional~dict~
         +remove(profile_id: int) bool
         -_open() Connection
-        -_read(db, pid: int) Optional~dict~
-        -_add(db, pid: int, p: dict)
+        -_read(db: Connection, pid: int) Optional~dict~
+        -_add(db: Connection, pid: int, p: dict) None
     }
     class RepositoryContract["repository.ProfileRepository"] {
         <<abstract>>

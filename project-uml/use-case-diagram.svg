@@ -19,18 +19,18 @@
   <text x="95" y="294" text-anchor="middle">Student</text>
   <g text-anchor="middle">
     <ellipse cx="440" cy="84" rx="157" ry="19" class="usecase"/>
-    <text x="440" y="89">List saved profiles</text>
+    <text x="440" y="89">UC5 List saved profiles</text>
     <ellipse cx="440" cy="134" rx="157" ry="19" class="usecase"/>
-    <text x="440" y="139">Open a saved profile</text>
+    <text x="440" y="139">UC6 Open a saved profile</text>
     <ellipse cx="440" cy="184" rx="157" ry="19" class="usecase"/>
-    <text x="440" y="189">Save a CV profile</text>
+    <text x="440" y="189">UC1 Save a CV profile</text>
     <ellipse cx="440" cy="234" rx="157" ry="19" class="usecase"/>
-    <text x="440" y="239">Delete a profile</text>
+    <text x="440" y="239">UC7 Delete a profile</text>
     <ellipse cx="440" cy="284" rx="157" ry="19" class="usecase"/>
-    <text x="440" y="289">Generate a CV</text>
+    <text x="440" y="289">UC3 Generate a CV</text>
     <ellipse cx="440" cy="334" rx="157" ry="19" class="usecase"/>
-    <text x="440" y="339">Generate a cover letter</text>
+    <text x="440" y="339">UC4 Generate a cover letter</text>
     <ellipse cx="440" cy="384" rx="157" ry="19" class="usecase"/>
-    <text x="440" y="389">View job recommendations</text>
+    <text x="440" y="389">UC2 View job recommendations</text>
   </g>
 </svg>
